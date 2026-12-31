@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing Cards</title>
+  <style>
+    /* Page layout: centers cards and adapts to screen size */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      background: linear-gradient(160deg, #e8eef5 0%, #f5f7fa 50%, #dfe8f2 100%);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      color: #1a2332;
+    }
+
+    .page-title {
+      text-align: center;
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    .page-subtitle {
+      text-align: center;
+      color: #5a6a7a;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+    }
+
+    /* Responsive grid: 1 column on mobile, up to 3 on desktop */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    @media (min-width: 640px) {
+      .pricing-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .pricing-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* Pricing card — fixed original bugs + improved look */
+    .pricing {
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+      background-color: #fff;
+      /* Fixed: was "box-shdow" (typo) */
+      box-shadow: 0 8px 24px rgba(26, 35, 50, 0.12);
+      padding: 1.75rem;
+      text-align: left;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pricing:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(26, 35, 50, 0.16);
+    }
+
+    .pricing.featured {
+      border-color: #1d6fd8;
+      box-shadow: 0 8px 28px rgba(29, 111, 216, 0.2);
+    }
+
+    .title {
+      font-size: 1.35rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .price {
+      font-size: 1.75rem;
+      color: #1a7a3a;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .billing-period {
+      font-size: 0.9rem;
+      color: #5a6a7a;
+      margin-bottom: 1.25rem;
+    }
+
+    .features {
+      list-style: none;
+      padding-left: 0;
+      margin-bottom: 1.5rem;
+      flex-grow: 1;
+    }
+
+    .features li {
+      padding: 0.6rem 0;
+      border-bottom: 1px solid #eee;
+      font-size: 0.95rem;
+    }
+
+    .features li:last-child {
+      border-bottom: none;
+    }
+
+    .features li::before {
+      content: "✓ ";
+      color: #1a7a3a;
+      font-weight: bold;
+    }
+
+    .btn {
+      background: #1d6fd8;
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 8px;
+      margin-top: auto;
+      width: 100%;
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn:hover {
+      background: #1557ad;
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Feedback message shown after a button click */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      background: #1a2332;
+      color: #fff;
+      padding: 0.85rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <h1 class="page-title">Choose Your Plan</h1>
+  <p class="page-subtitle">Flexible pricing for every stage of growth</p>
+
+  <!-- Cards are injected here by JavaScript for reuse -->
+  <div class="pricing-grid" id="pricing-grid" aria-live="polite"></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * Creates a reusable pricing card element.
+     * @param {Object} options
+     * @param {string} options.title - Plan name
+     * @param {string} options.price - Display price (e.g. "$9.99")
+     * @param {string} options.billingPeriod - e.g. "month" or "year"
+     * @param {string[]} options.features - List of feature strings
+     * @param {string} options.buttonText - CTA button label
+     * @param {boolean} [options.featured=false] - Highlight the card
+     * @returns {HTMLElement}
+     */
+    function createPricingCard({
+      title,
+      price,
+      billingPeriod,
+      features,
+      buttonText,
+      featured = false
+    }) {
+      const card = document.createElement("article");
+      card.className = featured ? "pricing featured" : "pricing";
+
+      // Build feature list items safely (avoids XSS from text content)
+      const featuresHtml = features
+        .map((feature) => `<li>${escapeHtml(feature)}</li>`)
+        .join("");
+
+      card.innerHTML = `
+        <h2 class="title">${escapeHtml(title)}</h2>
+        <p class="price">${escapeHtml(price)}</p>
+        <p class="billing-period">per ${escapeHtml(billingPeriod)}</p>
+        <ul class="features">${featuresHtml}</ul>
+        <button type="button" class="btn">${escapeHtml(buttonText)}</button>
+      `;
+
+      // Make the button functional: show a confirmation toast on click
+      const button = card.querySelector(".btn");
+      button.addEventListener("click", () => {
+        showToast(`You selected the ${title} plan. Starting your trial…`);
+      });
+
+      return card;
+    }
+
+    /** Escape user-provided strings before inserting into HTML */
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    /** Display a temporary success message after button click */
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2800);
+    }
+
+    // --- Demo: reuse the component with different plan data ---
+    const plans = [
+      {
+        title: "Basic Plan",
+        price: "$9.99",
+        billingPeriod: "month",
+        features: ["1 GB Storage", "Basic Support", "All Core Features"],
+        buttonText: "Start Trial"
+      },
+      {
+        title: "Pro Plan",
+        price: "$19.99",
+        billingPeriod: "month",
+        features: [
+          "10 GB Storage",
+          "Priority Support",
+          "All Core Features",
+          "Advanced Analytics"
+        ],
+        buttonText: "Start Trial",
+        featured: true
+      },
+      {
+        title: "Enterprise",
+        price: "$49.99",
+        billingPeriod: "month",
+        features: [
+          "Unlimited Storage",
+          "24/7 Dedicated Support",
+          "All Core Features",
+          "Custom Integrations",
+          "SLA Guarantee"
+        ],
+        buttonText: "Contact Sales"
+      }
+    ];
+
+    const grid = document.getElementById("pricing-grid");
+    plans.forEach((plan) => {
+      grid.appendChild(createPricingCard(plan));
+    });
+  </script>
+
+</body>
+</html>
