@@ -62,8 +62,7 @@ The AI prompt used during the exercise is available in `AI-prompt.txt`.
 1. Clone this repository:
 
    ```bash
-   git clone https://github.com/abdirahmannur-dev/gomycode-best-practices-and-workflow-optimization-with-AI-checkpoint/tree/main
-   ```
+   git clone https://github.com/abdirahmannur-dev/gomycode-best-practices-and-workflow-optimization-with-AI-checkpoint
 
 2. Open the project folder in Cursor or VS Code.
 
